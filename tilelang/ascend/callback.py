@@ -25,11 +25,19 @@ def register_ascend_postproc(func: Callable[[str, Target], str], override: bool 
         func: A callable that takes generated code (str) and target (Target) as input,
               and returns the processed code (str).
         override: Whether to override existing registered function. Defaults to True.
+
+    Returns:
+        The registered ``func``, so the function doubles as a decorator.
     """
+    if not callable(func):
+        raise TypeError(f"func must be callable, got {type(func).__name__}")
+    if not isinstance(override, bool):
+        raise TypeError(f"override must be a bool, got {type(override).__name__}")
     tvm_ffi.register_global_func("tilelang_callback_ascend_postproc", f=func, override=override)
+    return func
 
 
-def register_ascend_postproc_callback(func: Callable | bool = None, override: bool = True):
+def register_ascend_postproc_callback(func: Callable | bool | None = None, override: bool | None = None):
     """Decorator for registering an Ascend-family post-processing callback.
 
     The callback receives the generated AscendC source for an Ascend target.
@@ -45,15 +53,21 @@ def register_ascend_postproc_callback(func: Callable | bool = None, override: bo
         def func(code, target): ...
 
     Args:
-        func: The function to be decorated or a boolean override flag
+        func: The function to be decorated or a boolean override flag.
         override: Whether to override existing registered function. Defaults to True.
+            Mutually exclusive with a positional bool ``func``.
     """
     if callable(func):
-        register_ascend_postproc(func, override)
+        register_ascend_postproc(func, True if override is None else override)
         return func
 
     if func is None or isinstance(func, bool):
-        _override = func if isinstance(func, bool) else override
+        if isinstance(func, bool) and override is not None:
+            raise TypeError(
+                "register_ascend_postproc_callback() got both a positional override "
+                f"({func!r}) and the override keyword ({override!r}); pass only one"
+            )
+        _override = func if isinstance(func, bool) else (True if override is None else override)
 
         def _register(fn: Callable[[str, Target], str]):
             register_ascend_postproc(fn, _override)

@@ -20,7 +20,7 @@ ASCEND_EXECUTION_BACKENDS = [
         supports_callee_allocated_outputs=True,
         wrap_callable=maybe_wrap_host_profile,
     ),
-    ExecutionBackendSpec("cython"),
+    ExecutionBackendSpec("cython", wrap_callable=maybe_wrap_host_profile),
 ]
 
 # PTO prefers tvm_ffi -- it is listed first, so execution_backend="auto"
@@ -35,5 +35,5 @@ PTO_EXECUTION_BACKENDS = [
         supports_callee_allocated_outputs=True,
         wrap_callable=maybe_wrap_host_profile,
     ),
-    ExecutionBackendSpec("pto"),
+    ExecutionBackendSpec("pto", wrap_callable=maybe_wrap_host_profile),
 ]
